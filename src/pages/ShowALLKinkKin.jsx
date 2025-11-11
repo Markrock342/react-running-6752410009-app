@@ -3,27 +3,89 @@ import { Link } from "react-router-dom";
 import food from "../assets/food.png";
 import Footer from "./footer";
 import { supabase } from "./../lib/supabaseClient";
+import Swal from "sweetalert2";
 
 export default function ShowALLKinkKin() {
-  const [kinkins, setKinkins] = useState([]); // สร้าง state เก็บข้อมูลการกิน
+  const [kinkins, setKinkins] = useState([]);
 
   useEffect(() => {
     const fetchKinkins = async () => {
       try {
         const { data, error } = await supabase
-          .from("Kinkin_tb") // ชื่อ table ต้องตรงกับ Supabase
+          .from("kinkin_tb")
           .select("*")
-          .order("created_at", { ascending: false }); // ชื่อ field ถูกต้องแล้ว
+          .order("created_at", { ascending: false });
 
         if (error) throw error;
         setKinkins(data || []);
       } catch (ex) {
-        alert("เกิดข้อผิดพลาดในการดึงข้อมูลการกิน กรุณาลองอีกครั้ง");
+        Swal.fire({
+          icon: "error",
+          title: "เกิดข้อผิดพลาด",
+          text:
+            "เกิดข้อผิดพลาดในการดึงข้อมูลการกิน กรุณาลองอีกครั้ง: " +
+            ex.message,
+          confirmButtonText: "ตกลง",
+        });
         console.error("Error fetching kinkins:", ex);
       }
     };
     fetchKinkins();
-  }, []); // [] ทำให้ useEffect ทำงานแค่ครั้งเดียวเมื่อ Component ถูก mount
+  }, []);
+
+  // ฟังก์ชันสำหรับลบข้อมูล
+  const handleDelete = async (id, imageUrl) => {
+    Swal.fire({
+      title: "คุณแน่ใจหรือไม่?",
+      text: "คุณต้องการลบข้อมูลการกินนี้ใช่หรือไม่?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "ใช่, ลบเลย!",
+      cancelButtonText: "ยกเลิก",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          // 1. ลบรูปภาพออกจาก Supabase Storage (ถ้ามี)
+          if (imageUrl && imageUrl.includes("kinkin_bk")) {
+            const fileName = imageUrl.split("/").pop();
+            const { error: storageError } = await supabase.storage
+              .from("kinkin-bk")
+              .remove([fileName]);
+
+            if (storageError) {
+              console.error(
+                "Error deleting image from storage:",
+                storageError.message
+              );
+            }
+          }
+
+          // 2. ลบข้อมูลออกจากฐานข้อมูล Supabase
+          const { error: dbError } = await supabase
+            .from("kinkin_tb")
+            .delete()
+            .eq("id", id);
+
+          if (dbError) throw dbError;
+
+          // อัปเดต state เพื่อให้ UI แสดงผลข้อมูลที่เหลือ
+          setKinkins(kinkins.filter((kinkin) => kinkin.id !== id));
+
+          Swal.fire("ลบสำเร็จ!", "ข้อมูลการกินถูกลบเรียบร้อยแล้ว", "success");
+        } catch (ex) {
+          Swal.fire({
+            icon: "error",
+            title: "เกิดข้อผิดพลาด",
+            text: "เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองอีกครั้ง: " + ex.message,
+            confirmButtonText: "ตกลง",
+          });
+          console.error("Error deleting kinkin:", ex);
+        }
+      }
+    });
+  };
 
   return (
     <div>
@@ -59,38 +121,58 @@ export default function ShowALLKinkKin() {
             </tr>
           </thead>
           <tbody>
-            {kinkins.map((kinkin) => (
-              <tr key={kinkin.id}>
-                <td className="border border-gray-700 p-2 text-center">
-                  {
-                    kinkin.food_image_url == "" || kinkin.food_image_url == null
-                      ? "-"
-                      : (
-                        <img
-                          src={kinkin.food_image_url}
-                          alt="รูปอาหาร"
-                          className="w-20 mx-auto"
-                        />
-                      )
-                  }
-                </td>
-                <td className="border border-gray-700 p-2">
-                  {kinkin.food_name}
-                </td>
-                <td className="border border-gray-700 p-2">
-                  {kinkin.food_where}
-                </td>
-                <td className="border border-gray-700 p-2">
-                  {kinkin.food_pay}
-                </td>
-                <td className="border border-gray-700 p-2">
-                  {kinkin.created_at
-                    ? new Date(kinkin.created_at).toLocaleDateString("th-TH")
-                    : ""}
-                </td>
-                <td className="border border-gray-700 p-2">แก้ไข | ลบ</td>
-              </tr>
-            ))}
+            {kinkins.map((kinkin) => {
+              // ✅ เพิ่ม console.log เพื่อตรวจสอบค่า kinkin.id
+              console.log("Kinkin ID for edit link:", kinkin.id);
+              return (
+                <tr key={kinkin.id}>
+                  <td className="border border-gray-700 p-2 text-center">
+                    {kinkin.food_image_url === "" ||
+                    kinkin.food_image_url === null ? (
+                      "-"
+                    ) : (
+                      <img
+                        src={kinkin.food_image_url}
+                        alt="รูปอาหาร"
+                        className="w-20 mx-auto"
+                      />
+                    )}
+                  </td>
+                  <td className="border border-gray-700 p-2">
+                    {kinkin.food_name}
+                  </td>
+                  <td className="border border-gray-700 p-2">
+                    {kinkin.food_where}
+                  </td>
+                  <td className="border border-gray-700 p-2">
+                    {kinkin.food_pay}
+                  </td>
+                  <td className="border border-gray-700 p-2">
+                    {kinkin.created_at
+                      ? new Date(kinkin.created_at).toLocaleDateString("th-TH")
+                      : ""}
+                  </td>
+                  <td className="border border-gray-700 p-2 text-center">
+                    {/* ปุ่มแก้ไข */}
+                    <Link
+                      to={`/editkinkun/`}
+                      className="text-green-500 underline mx-2 cursor-pointer"
+                    >
+                      แก้ไข
+                    </Link>
+                    {/* ปุ่มลบ */}
+                    <button
+                      onClick={() =>
+                        handleDelete(kinkin.id, kinkin.food_image_url)
+                      }
+                      className="text-red-500 underline mx-2 cursor-pointer"
+                    >
+                      ลบ
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

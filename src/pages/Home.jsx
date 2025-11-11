@@ -12,8 +12,7 @@ import Swal from "sweetalert2";
 export default function Home() {
   const navigate = useNavigate();
   const [secureCode, setSecureCode] = useState("");
-  const handleAccessAppClick = () => {
-    // Validate
+  const handleAccessAppClick = async () => {
     if (secureCode === "") {
       Swal.fire({
         icon: "warning",
@@ -25,8 +24,14 @@ export default function Home() {
       return;
     }
 
-    //ตรวจสอบรหัสเข้าใช้งาน ณ ที่นี่คือ sau
     if (secureCode.toUpperCase() === "SAU") {
+      await Swal.fire({
+        icon: "success",
+        iconColor: "green", // เพิ่มบรรทัดนี้เพื่อให้ไอคอนเป็นสีเขียว
+        title: "รหัสผ่านถูกต้อง",
+        showConfirmButton: false,
+        timer: 1000,
+      });
       navigate("/showAllkinkun");
     } else {
       Swal.fire({
