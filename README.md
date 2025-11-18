@@ -17,3 +17,4 @@ If you are developing a production application, we recommend using TypeScript wi
 "# react-kinkun-supabase-app" 
 "# react-kinkun-supabase-app" 
 "# react-kinkun-supabase-app" 
+"# react-running-6752410009-app" 
