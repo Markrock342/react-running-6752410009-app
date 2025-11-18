@@ -6,7 +6,7 @@ export default function footer() {
       <h3 className="text-md text-gray-600 text-center">
         Create by Mark SAU
         <br />
-        Copyright © 2025 Kinkun App All Rights Reserved.
+        Copyright © 2025 MyRun App All Rights Reserved.
       </h3>
     </div>
   );

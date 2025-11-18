@@ -1,43 +1,43 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import food from "../assets/food.png";
+import { FaRunning } from "react-icons/fa";
 import Footer from "./footer";
-import { supabase } from "./../lib/supabaseClient";
+import { supabase } from "../lib/supabaseClient";
 import Swal from "sweetalert2";
 
-export default function ShowALLKinkKin() {
-  const [kinkins, setKinkins] = useState([]);
+export default function ShowAllMyRun() {
+  const [runs, setRuns] = useState([]);
+  const [search, setSearch] = useState(""); 
 
   useEffect(() => {
-    const fetchKinkins = async () => {
+    const fetchRuns = async () => {
       try {
         const { data, error } = await supabase
-          .from("kinkin_tb")
+          .from("myrun_tb")
           .select("*")
-          .order("created_at", { ascending: false });
+          .order("run_date", { ascending: false }); 
 
         if (error) throw error;
-        setKinkins(data || []);
+        setRuns(data || []);
       } catch (ex) {
         Swal.fire({
           icon: "error",
           title: "เกิดข้อผิดพลาด",
           text:
-            "เกิดข้อผิดพลาดในการดึงข้อมูลการกิน กรุณาลองอีกครั้ง: " +
+            "เกิดข้อผิดพลาดในการดึงข้อมูลการวิ่ง กรุณาลองอีกครั้ง: " +
             ex.message,
           confirmButtonText: "ตกลง",
         });
-        console.error("Error fetching kinkins:", ex);
+        console.error("Error fetching runs:", ex);
       }
     };
-    fetchKinkins();
+    fetchRuns();
   }, []);
 
-  // ฟังก์ชันสำหรับลบข้อมูล
   const handleDelete = async (id, imageUrl) => {
     Swal.fire({
       title: "คุณแน่ใจหรือไม่?",
-      text: "คุณต้องการลบข้อมูลการกินนี้ใช่หรือไม่?",
+      text: "คุณต้องการลบข้อมูลการวิ่งนี้ใช่หรือไม่?",
       icon: "warning",
       showCancelButton: true,
       confirmButtonColor: "#d33",
@@ -47,11 +47,11 @@ export default function ShowALLKinkKin() {
     }).then(async (result) => {
       if (result.isConfirmed) {
         try {
-          // 1. ลบรูปภาพออกจาก Supabase Storage (ถ้ามี)
-          if (imageUrl && imageUrl.includes("kinkin_bk")) {
+
+          if (imageUrl && imageUrl.includes("myrun_bk")) {
             const fileName = imageUrl.split("/").pop();
             const { error: storageError } = await supabase.storage
-              .from("kinkin-bk")
+              .from("myrun_bk")
               .remove([fileName]);
 
             if (storageError) {
@@ -62,18 +62,17 @@ export default function ShowALLKinkKin() {
             }
           }
 
-          // 2. ลบข้อมูลออกจากฐานข้อมูล Supabase
+
           const { error: dbError } = await supabase
-            .from("kinkin_tb")
+            .from("myrun_tb")
             .delete()
             .eq("id", id);
 
           if (dbError) throw dbError;
+ 
+          setRuns(runs.filter((run) => run.id !== id));
 
-          // อัปเดต state เพื่อให้ UI แสดงผลข้อมูลที่เหลือ
-          setKinkins(kinkins.filter((kinkin) => kinkin.id !== id));
-
-          Swal.fire("ลบสำเร็จ!", "ข้อมูลการกินถูกลบเรียบร้อยแล้ว", "success");
+          Swal.fire("ลบสำเร็จ!", "ข้อมูลการวิ่งถูกลบเรียบร้อยแล้ว", "success");
         } catch (ex) {
           Swal.fire({
             icon: "error",
@@ -81,90 +80,101 @@ export default function ShowALLKinkKin() {
             text: "เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองอีกครั้ง: " + ex.message,
             confirmButtonText: "ตกลง",
           });
-          console.error("Error deleting kinkin:", ex);
+          console.error("Error deleting run:", ex);
         }
       }
     });
   };
 
+
+  const filteredRuns = runs.filter((run) =>
+    run.run_place?.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <div>
-      <div className="w-10/12 mx-auto border-gray-300 p-6 shadow-md mt-20 rounded-lg">
+      <div className="w-8/12 mx-auto border-gray-300 p-6 shadow-md mt-10 rounded-lg">
         <h1 className="text-2xl font-bold text-center text-blue-700">
-          Kinkun APP (Supabase)
+          MyRun APP (Supabase)
         </h1>
         <h1 className="text-2xl font-bold text-center text-blue-700">
-          ข้อมูลบันทึกการกิน
+          ข้อมูลบันทึกการวิ่ง
         </h1>
-        <img src={food} alt="กินกัน" className="block mx-auto w-20 mt-5" />
+        <FaRunning className="block mx-auto w-20 h-20 mt-5 text-green-600" />
 
-        {/* ปุ่มเพิ่มข้อมูลการกิน */}
+        {/* ปุ่มเพิ่มข้อมูลการวิ่ง */}
         <div className="my-8 flex justify-end">
           <Link
-            to="/addkinkun"
+            to="/createMyrun"
             className="bg-blue-700 p-3 rounded text-white hover:bg-blue-800 mt-5 inline-block"
           >
-            เพิ่มข้อมูลการกิน
+            เพิ่มข้อมูลการวิ่ง
           </Link>
         </div>
+
+        {/* กล่องค้นหาสถานที่วิ่ง */}
+        <input
+          type="text"
+          placeholder="ค้นหาสถานที่วิ่ง..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="border p-2 rounded mb-4 w-full"
+        />
 
         {/* ตารางแสดงข้อมูล */}
         <table className="w-full border border-gray-700 text-sm">
           <thead>
             <tr className="bg-gray-300">
-              <th className="border border-gray-700 p-2">รูป</th>
-              <th className="border border-gray-700 p-2">กินอะไร</th>
-              <th className="border border-gray-700 p-2">กินที่ไหน</th>
-              <th className="border border-gray-700 p-2">กินไปเท่าไหร่</th>
-              <th className="border border-gray-700 p-2">วันไหน</th>
+              <th className="border border-gray-700 p-2">No.</th>
+              <th className="border border-gray-700 p-2">วันที่วิ่ง</th>
+              <th className="border border-gray-700 p-2">รูปที่วิ่ง</th>
+              <th className="border border-gray-700 p-2">ระยะทาง (km)</th>
+              <th className="border border-gray-700 p-2">สถานที่วิ่ง</th>
               <th className="border border-gray-700 p-2">ACTION</th>
             </tr>
           </thead>
           <tbody>
-            {kinkins.map((kinkin) => {
-              // ✅ เพิ่ม console.log เพื่อตรวจสอบค่า kinkin.id
-              console.log("Kinkin ID for edit link:", kinkin.id);
+            {filteredRuns.map((run, index) => {
+              
               return (
-                <tr key={kinkin.id}>
+                <tr key={run.id}>
                   <td className="border border-gray-700 p-2 text-center">
-                    {kinkin.food_image_url === "" ||
-                    kinkin.food_image_url === null ? (
+                    {index + 1} {/* แสดงลำดับที่ */}
+                  </td>
+                  <td className="border border-gray-700 p-2">
+                    {run.run_date 
+                      ? new Date(run.run_date).toLocaleDateString("th-TH")
+                      : ""}
+                  </td>
+                  <td className="border border-gray-700 p-2 text-center">
+                    {run.run_image_url === "" || run.run_image_url === null ? (
                       "-"
                     ) : (
                       <img
-                        src={kinkin.food_image_url}
-                        alt="รูปอาหาร"
+                        src={run.run_image_url}
+                        alt="รูปการวิ่ง"
                         className="w-20 mx-auto"
                       />
                     )}
                   </td>
                   <td className="border border-gray-700 p-2">
-                    {kinkin.food_name}
+                    {run.run_distance}
                   </td>
                   <td className="border border-gray-700 p-2">
-                    {kinkin.food_where}
-                  </td>
-                  <td className="border border-gray-700 p-2">
-                    {kinkin.food_pay}
-                  </td>
-                  <td className="border border-gray-700 p-2">
-                    {kinkin.created_at
-                      ? new Date(kinkin.created_at).toLocaleDateString("th-TH")
-                      : ""}
+                    {run.run_place} {/* ใช้ run_place จากฐานข้อมูล */}
                   </td>
                   <td className="border border-gray-700 p-2 text-center">
                     {/* ปุ่มแก้ไข */}
                     <Link
-                      to={`/editkinkun/`}
+                      to="/updateMyRun"
+                      state={{ runId: run.id }} 
                       className="text-green-500 underline mx-2 cursor-pointer"
                     >
                       แก้ไข
                     </Link>
                     {/* ปุ่มลบ */}
                     <button
-                      onClick={() =>
-                        handleDelete(kinkin.id, kinkin.food_image_url)
-                      }
+                      onClick={() => handleDelete(run.id, run.run_image_url)}
                       className="text-red-500 underline mx-2 cursor-pointer"
                     >
                       ลบ

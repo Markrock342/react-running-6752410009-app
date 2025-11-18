@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import food from "../assets/food.png";
+import food from "../assets/run.png";
 import { BsFacebook } from "react-icons/bs";
 import { FaLine } from "react-icons/fa6";
 import { FaInstagram } from "react-icons/fa";
@@ -27,12 +27,12 @@ export default function Home() {
     if (secureCode.toUpperCase() === "SAU") {
       await Swal.fire({
         icon: "success",
-        iconColor: "green", // เพิ่มบรรทัดนี้เพื่อให้ไอคอนเป็นสีเขียว
+        iconColor: "green", 
         title: "รหัสผ่านถูกต้อง",
         showConfirmButton: false,
         timer: 1000,
       });
-      navigate("/showAllkinkun");
+      navigate("/showAllMyRun");
     } else {
       Swal.fire({
         icon: "error",
@@ -44,14 +44,8 @@ export default function Home() {
 
   return (
     <div>
-      <div className="w-10/12 mx-auto border-gray-300 p-6 shadow-md my-10 rounded-lg">
-        <h1 className="text-2xl font-bold text-center text-blue-700">
-          Kinkun APP (Supabase)
-        </h1>
-        <h1 className="text-2xl font-bold text-center text-blue-700">
-          บันทึกการกิน
-        </h1>
-        <img src={food} alt="กินกัน" className="block mx-auto w-30 mt-5" />
+      <div className="w-10/12 mx-auto border-gray-300 p-6 shadow-md my-10 rounded-lg flex flex-col items-center">
+        <img src={food} alt="กินกัน" className="block mx-auto w-40 mt-5" />
 
         <input
           type="text"
@@ -63,9 +57,9 @@ export default function Home() {
 
         <button
           onClick={handleAccessAppClick}
-          className="w-full bg-blue-700 p-3 rounded-md text-white mt-5 cursor-pointer"
+          className="w-full max-w-sm bg-blue-700 p-3 rounded-md text-white mt-10 cursor-pointer hover:bg-blue-800"
         >
-          เข้าใช้งาน
+          เข้าสู่หน้าข้อมูลการวิ่งของฉัน
         </button>
 
         <div className="mt-5 flex justify-center gap-5">
